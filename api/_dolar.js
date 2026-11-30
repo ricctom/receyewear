@@ -49,7 +49,9 @@ async function estado() {
   const base = Number(s.dolar_web_base) || BASE;
   const publicado = Number(s.dolar_web_publicado) || base;
   const lecturas = (await sql`SELECT fecha, valor FROM dolar_mep ORDER BY fecha DESC LIMIT 10`)
-    .map((x) => ({ fecha: String(x.fecha).slice(0, 10), valor: Number(x.valor) }));
+    // La base devuelve las fechas como Date: se pasan a YYYY-MM-DD.
+    .map((x) => ({ fecha: x.fecha instanceof Date ? x.fecha.toISOString().slice(0, 10) : String(x.fecha).slice(0, 10),
+                   valor: Number(x.valor) }));
   const ult = lecturas.slice(0, DIAS).map((x) => x.valor);
   const promedio = ult.length ? r2(ult.reduce((a, b) => a + b, 0) / ult.length) : null;
   const movimiento = promedio ? promedio / publicado - 1 : 0;

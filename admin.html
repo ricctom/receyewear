@@ -1026,7 +1026,7 @@ function pintarDolarWeb(){
 }
 function editarDolarWeb(){
   const D = DOLARWEB; if(!D) return;
-  const ej = [15600, 19200, 27600, 33500];
+  const ej = [16000, 19500, 29500, 34000];
   const propuesto = D.propuesto;
   const factorNuevo = propuesto ? propuesto / D.base : D.factor;
   const filasEj = ej.map(b => `<tr><td>${plataD(precioConDolar(b, D.factor))}</td><td>→</td><td><b>${plataD(precioConDolar(b, factorNuevo))}</b></td></tr>`).join('');
