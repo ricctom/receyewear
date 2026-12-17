@@ -467,6 +467,10 @@ async function seedProveedores() {
     await sql`INSERT INTO cost_map (patron, articulo, factor, supplier_id)
       VALUES ('limpia cristales personalizados pack x100', 'LIMPIA CRISTALES', 100, ${idJuan})
       ON CONFLICT (patron) DO NOTHING`;
+    // Pack de 150 (1,5 paquetes).
+    await sql`INSERT INTO cost_map (patron, articulo, factor, supplier_id)
+      VALUES ('limpia cristales personalizados pack x150', 'LIMPIA CRISTALES', 150, ${idJuan})
+      ON CONFLICT (patron) DO NOTHING`;
   }
 }
 
