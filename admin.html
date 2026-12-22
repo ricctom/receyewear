@@ -384,6 +384,7 @@ function menu(o, p){
     ${faltaCargar ? `<button onclick="modalRecibir(${o.id})"><b>Cargar a la cuenta de ${esc(quienes(o))}</b></button><hr>` : ''}
     ${provsDe(o).map((g,i) => `<button onclick="pdfProveedor(${o.id},${i})">PDF para ${esc(g.nombre)}</button>`).join('')}
     <button onclick="pdfCliente(${o.id})">PDF para el cliente</button>
+    ${p !== 'cancelado' ? `<button onclick="resumenCuenta(${o.id})"><b>Resumen de cuenta</b> (todos sus pedidos)</button>` : ''}
     <button onclick="etiqueta(${o.id})">Etiqueta de envío</button>
     <hr>
     <button onclick="editarItems(${o.id})">Editar el pedido</button>
@@ -1625,42 +1626,6 @@ async function probarArca(){
   try{ const r = await api('/api/admin?facturas=1', { method:'POST', body: JSON.stringify({ probar:true }) }); alert(r.msg); }
   catch(e){ alert(e.message); }
 }
-
-// Facturas, PDF de pedidos y etiquetas se abren ADENTRO del panel, en una
-// hoja encima de todo. Con una ventana nueva Chrome la bloqueaba cuando el
-// documento tardaba en armarse (la factura espera los datos de ARCA).
-function imprimir(html){
-  cerrarVisor();
-  const caja = document.createElement('div');
-  caja.id = 'visor';
-  caja.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(28,27,25,.55);display:flex;flex-direction:column;padding:14px';
-  caja.innerHTML = `<div style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px">
-      <button class="b p" style="flex:none" onclick="document.getElementById('visorDoc').contentWindow.print()">Imprimir / Guardar PDF</button>
-      <button class="b" style="flex:none" onclick="cerrarVisor()">Cerrar</button></div>
-    <iframe id="visorDoc" style="flex:1;border:0;border-radius:12px;background:#fff;width:100%"></iframe>`;
-  document.body.appendChild(caja);
-  // El botón propio del documento sobra: el visor ya tiene el suyo.
-  document.getElementById('visorDoc').srcdoc = html.replace('<body>', '<body><style>.noprint{display:none!important}</style>');
-  // Chrome nombra el PDF con el título de la página de arriba, no con el del
-  // documento del visor: sin esto todos se guardan como "Pedidos · REC Eyewear".
-  document.title = new DOMParser().parseFromString(html, 'text/html').title || TITULO_PANEL;
-}
-const TITULO_PANEL = document.title;
-function cerrarVisor(){ const v = document.getElementById('visor'); if(v) v.remove(); document.title = TITULO_PANEL; }
-document.addEventListener('keydown', (e) => { if(e.key === 'Escape') cerrarVisor(); });
-const HOJA = `*{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:0 auto;padding:18px;font-size:12px}
-h1{font-size:18px;margin:0;letter-spacing:.5px;text-transform:uppercase}
-.meta{font-size:11px;color:#555;margin-top:3px}
-.head{border-bottom:2px solid #111;padding-bottom:9px;margin-bottom:16px}
-table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:5px 4px;border-bottom:1px solid #eee}
-th{font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:#666;border-bottom:1px solid #bbb}
-td.q,th.q{text-align:right;width:46px;white-space:nowrap}
-td.m,th.m{text-align:right;width:92px;white-space:nowrap}
-h2{font-size:13px;margin:16px 0 5px;padding-bottom:4px;border-bottom:1px solid #ccc;display:flex;justify-content:space-between}
-.tot{margin-top:18px;border-top:2px solid #111;padding-top:11px;display:flex;justify-content:space-between;font-size:15px;font-weight:700}
-@media print{body{padding:0}.noprint{display:none}}
-.noprint{margin-bottom:14px}.noprint button{font-size:13px;padding:10px 14px;border:1px solid #111;background:#111;color:#fff;border-radius:7px;cursor:pointer;width:100%}`;
 
 // Lo que el cliente contestó sobre faltantes, dicho para Martín (que es quien arma).
 const MARTIN_COLOR = {

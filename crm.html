@@ -208,6 +208,7 @@ function pintarFicha(){
         <span>#${p.id} · ${fechaCorta(p.created_at)}</span>
         <span class="num">${fmt(p.total)}${p.total-p.cobrado>0 ? ' · debe ' + fmt(p.total-p.cobrado) : ' · pagado'}</span></div>`).join('')}
       ${saldo ? `<button class="b p" style="width:100%;margin-top:12px" onclick="modalCobro(${c.id},${saldo})">Registrar un pago</button>` : ''}
+      <button class="b" style="width:100%;margin-top:8px" onclick="resumenCuenta(${pedidos[0].id})">Resumen de cuenta</button>
       </div>` : (c.email ? '' : `<div class="det"><h4>Cuenta corriente</h4>
         <div class="dato"><span>Cargale el mail para engancharlo con sus pedidos de la web.</span></div></div>`)}
 

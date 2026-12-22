@@ -1,6 +1,7 @@
 // /api/crm  (solo el email admin) — seguimiento de clientes.
 //   GET                        -> todos los clientes + lo que compraron por la web
 //   GET ?id=N                  -> un cliente con su historial de contactos
+//   GET ?cuenta=N              -> resumen de cuenta del cliente que hizo el pedido N
 //   POST { cliente:{...} }     -> crea o edita un cliente
 //   POST { id, evento:{...} }  -> registra un contacto y actualiza "último contacto"
 //   POST { importar:"texto" }  -> importa un listado pegado (CSV o TSV)
@@ -200,6 +201,36 @@ module.exports = async (req, res) => {
           LEFT JOIN difusion_clientes x ON x.client_id = c.id AND x.difusion_id = ${difId}
           WHERE NOT c.archivado ORDER BY lower(c.nombre)`;
         return res.status(200).json({ difusion, clientes });
+      }
+
+      // Resumen de cuenta: todos los pedidos y cobros del dueño del pedido N.
+      // Las fechas van como texto para que no se corran un día por la hora.
+      const cuentaDe = parseInt(url.searchParams.get('cuenta') || '', 10);
+      if (cuentaDe) {
+        const [cliente] = await sql`
+          SELECT u.name, u.email, COALESCE(u.razon_social, o.ship->>'razon_social') AS razon_social,
+                 COALESCE(u.dni_cuit, o.ship->>'dni_cuit') AS dni_cuit, COALESCE(u.telefono, o.ship->>'telefono') AS telefono
+          FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = ${cuentaDe}`;
+        if (!cliente) return res.status(404).json({ error: 'No existe el pedido' });
+        const email = String(cliente.email).toLowerCase();
+        const filas = await sql`
+          SELECT o.id, o.total, o.items,
+                 (o.created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date::text AS fecha
+          FROM orders o JOIN users u ON u.id = o.user_id
+          WHERE lower(u.email) = ${email} AND COALESCE(o.etapa, '') <> 'cancelado'
+          ORDER BY o.id`;
+        const pagos = await sql`
+          SELECT p.id, p.order_id, p.fecha::text AS fecha, p.monto, p.medio, p.nota, p.usd, p.cotiz,
+                 COALESCE(p.garantia, false) AS garantia, p.created_at
+          FROM order_payments p JOIN orders o ON o.id = p.order_id JOIN users u ON u.id = o.user_id
+          WHERE lower(u.email) = ${email} AND COALESCE(o.etapa, '') <> 'cancelado'
+          ORDER BY p.id`;
+        const pedidos = filas.map(({ items, ...o }) => ({
+          ...o,
+          unidades: (items || []).reduce((a, it) => a + (parseInt(it.qty, 10) || 1), 0),
+          cobrado: pagos.filter((p) => p.order_id === o.id).reduce((a, p) => a + Number(p.monto), 0),
+        }));
+        return res.status(200).json({ cliente, pedidos, pagos });
       }
 
       const id = parseInt(url.searchParams.get('id') || '', 10);
